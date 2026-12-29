@@ -1,0 +1,6 @@
+.env
+.env.*
+.netlify
+*.log
+node_modules
+dist
