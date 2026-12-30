@@ -1,18 +1,11 @@
-# One-minute review
+# Three-minute demonstration
 
-Open the checker in Auto-detect mode. Paste the following six lines and press Enter.
-
-```text
-L17110MH1973PLC019786
-AAA-1234
-aaa-1234
-AAA1234
-L17110ZZ1973PLC019786
-X17110MH1973PLC019786
-```
-
-Expect three valid formats, one review and two invalid formats. Line 3 is a duplicate of line 2. The LLP entries have no state or year. Use the Invalid filter to see the missing hyphen and invalid listing status. Use Needs review to see why ZZ requires confirmation.
-
-Return to the input, correct line 4 and run again. Clear resets both input and results. The browser performs format checks only. The examples include synthetic data.
-
-On the public site, also point out Verification unavailable under a well-formed identifier. The checker does not generate a company name or pretend to have performed an MCA lookup.
+| Time | Action and talking point |
+|---|---|
+| 0:00–0:25 | Choose Try 6 examples and press Enter. Point out four valid formats, two invalid rows and one overlapping duplicate. |
+| 0:25–0:55 | Select MH and registration 019786 in the listed example. Show the preserved leading zero. Focus PN on the second card. Explain how Capgemini's disclosure exposed a missing regional code. U and PLC mean unlisted and public respectively. |
+| 0:55–1:15 | Show the LLP serial. State and year are unavailable. Explain the separate MCA check. |
+| 1:15–1:40 | Filter Invalid. Show the highlighted X and missing hyphen. The tool never overwrites a questionable input. |
+| 1:40–2:00 | Filter Duplicates. Show the lowercase original and the reference to line 3. Export CSV and explain that all six rows are included. |
+| 2:00–2:25 | Clear, enter U12345ZZ2020PTC012345 and submit. Show the valid structure and unknown-code warning. |
+| 2:25–3:00 | Show the plain TypeScript validators, one published fixture and the test output. Explain the 500-line yield, ten visible cards and one limitation. |

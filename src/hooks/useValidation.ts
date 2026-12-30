@@ -1,10 +1,5 @@
 import { useRef, useState } from 'react'
-import {
-  validateBatch,
-  validateCIN,
-  validateLLPIN,
-} from '../services/validation'
-import { indiaYear } from '../services/validateCIN'
+import { validateLines } from '../services/validation'
 import type { BatchRow } from '../types/validation'
 
 export type Mode = 'Auto-detect' | 'CIN' | 'LLPIN'
@@ -24,7 +19,7 @@ export function useValidation() {
   }
   function submit() {
     if (busy) return
-    const lines = text.split('\n', 10001)
+    const lines = text.replace(/\n$/, '').split('\n', 10001)
     const message = !text.trim()
       ? 'Enter a CIN or LLPIN, or use an example.'
       : text.length > 1000000 || lines.length > 10000
@@ -40,19 +35,8 @@ export function useValidation() {
     setRows([])
     setBusy(true)
     requestAnimationFrame(() =>
-      setTimeout(() => {
-        const year = indiaYear()
-        const batch = validateBatch(text, year)
-        const forced = mode === 'CIN' ? validateCIN : validateLLPIN
-        setRows(
-          mode === 'Auto-detect'
-            ? batch
-            : batch.map((row) =>
-                row.identifierType === mode
-                  ? row
-                  : { ...row, ...forced(row.originalInput, year) },
-              ),
-        )
+      setTimeout(async () => {
+        setRows(await validateLines(lines, mode))
         setBusy(false)
         requestAnimationFrame(() => {
           results.current?.focus({ preventScroll: true })

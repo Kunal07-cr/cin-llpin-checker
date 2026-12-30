@@ -191,9 +191,12 @@ it('connects format results to the UI without asserting verification or interpre
     />,
   )
   expect(html).toContain('Valid format')
-  expect(html).toContain(
-    enabled ? 'Verify identifier' : 'Verification unavailable',
-  )
+  if (enabled) expect(html).toContain('Verify identifier')
+  else {
+    expect(html).not.toContain('Verification unavailable')
+    expect(html).not.toContain('No authorized source')
+    expect(html).not.toContain('Verify identifier')
+  }
   expect(html).not.toContain('Verification successful')
   expect(html).toContain('&lt;SCRIPT&gt;')
 })

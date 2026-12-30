@@ -1,6 +1,18 @@
+import Breakdown, { Marked } from './Breakdown'
+import { enabled } from '../services/registry'
+import { visibleText } from '../utils/identifier'
+import { downloadCSV, validText } from '../utils/export'
+import { jurisdictions } from '../constants/cin'
 import VerificationPanel from './Verification'
 import { useMemo, useState, useRef } from 'react'
-import { CircleCheck, CircleX, TriangleAlert, Copy, Check } from 'lucide-react'
+import {
+  Download,
+  CircleCheck,
+  CircleX,
+  TriangleAlert,
+  Copy,
+  Check,
+} from 'lucide-react'
 import type { BatchRow, ValidationStatus } from '../types/validation'
 
 const statuses = {
@@ -31,19 +43,21 @@ function Row({ row: r }: { row: BatchRow }) {
               : d.listingStatus === 'UNLISTED'
                 ? 'Unlisted'
                 : null,
-          'State / UT': d.stateName ?? d.stateCode,
+          'State / UT': d.stateName
+            ? d.stateName + ' (' + d.stateCode + ')'
+            : 'Unknown · ' + d.stateCode,
           'Incorporation year': d.incorporationYear,
           'Company type': d.companyType ?? d.companyTypeCode,
-          Ownership: d.ownership,
+          'Ownership code meaning': d.ownership,
           'Industry code': d.industryCode,
           'Registration number': d.registrationNumber,
         }
       : d?.kind === 'LLPIN'
         ? {
-            Entity: 'Limited liability partnership',
+            Entity: 'Limited Liability Partnership',
             Listing: 'Not applicable',
-            'State / UT': 'Not encoded',
-            'Incorporation year': 'Not encoded',
+            'State / UT': 'Not encoded in LLPIN',
+            'Incorporation year': 'Not encoded in LLPIN',
             'Company type': 'Not applicable',
             Series: d.prefix,
             Sequence: d.sequence,
@@ -54,7 +68,7 @@ function Row({ row: r }: { row: BatchRow }) {
       <div className="flex items-center flex-wrap gap-2 text-sm">
         <span className={'badge ' + r.status}>
           <Icon />
-          {label}
+          {r.status === 'NEEDS_REVIEW' ? 'Valid format · Needs review' : label}
         </span>
         <span>
           Line {r.lineNumber} ·{' '}
@@ -63,11 +77,11 @@ function Row({ row: r }: { row: BatchRow }) {
         {r.isDuplicate && <span>· Duplicate of line {r.duplicateOfLine}</span>}
       </div>
       <div className="flex items-center gap-2 flex-wrap my-3">
+        {r.originalInput !== r.normalizedInput && (
+          <span className="text-xs">Normalized</span>
+        )}
         <code dir="ltr">
-          {r.normalizedInput.replace(
-            /[\p{Cc}\p{Cf}]/gu,
-            (c) => '[U+' + c.codePointAt(0)?.toString(16).toUpperCase() + ']',
-          )}
+          <Marked row={r} />
         </code>
         <button
           onClick={copy}
@@ -79,11 +93,26 @@ function Row({ row: r }: { row: BatchRow }) {
           {feedback}
         </span>
       </div>
+      {r.originalInput !== r.normalizedInput && (
+        <p className="original">
+          Original <code>{visibleText(r.originalInput)}</code>
+        </p>
+      )}
+      {d?.kind === 'CIN' && <Breakdown row={r} d={d} />}
       {r.issues.length > 0 && (
         <ul className="list-disc pl-5 mb-4 text-sm">
-          {r.issues.map((issue) => (
-            <li key={issue.code} className={issue.severity}>
-              {issue.message}
+          {r.issues.map((issue, i) => (
+            <li key={i} className={issue.severity}>
+              {issue.position && !issue.message.includes('position') && (
+                <b>
+                  Position {issue.position}
+                  {issue.endPosition && issue.endPosition > issue.position
+                    ? '–' + issue.endPosition
+                    : ''}{' '}
+                  ·{' '}
+                </b>
+              )}
+              {visibleText(issue.message)}
             </li>
           ))}
         </ul>
@@ -109,15 +138,27 @@ function Row({ row: r }: { row: BatchRow }) {
           ))}
         </dl>
       )}
-      {r.formatValid && (
+      {d?.kind === 'CIN' && d.stateCode && jurisdictions.has(d.stateCode) && (
+        <p className="mt-2 text-sm">{jurisdictions.get(d.stateCode)}</p>
+      )}
+      {d?.kind === 'LLPIN' && (
+        <p className="mt-2 text-sm">
+          The series and digits form a serial number. They do not encode a
+          location or date.
+        </p>
+      )}
+      {enabled && r.formatValid && (
         <VerificationPanel key={r.normalizedInput} id={r.normalizedInput} />
       )}
     </article>
   )
 }
 export default function Results({ rows }: { rows: BatchRow[] }) {
-  const [filter, setFilter] = useState<ValidationStatus | 'ALL'>('ALL')
+  const [filter, setFilter] = useState<ValidationStatus | 'ALL' | 'DUPLICATES'>(
+    'ALL',
+  )
   const [page, setPage] = useState(0)
+  const [feedback, notify] = useState('')
   const heading = useRef<HTMLHeadingElement>(null)
   const groups = useMemo(() => {
     const map: Record<ValidationStatus, BatchRow[]> = {
@@ -125,8 +166,11 @@ export default function Results({ rows }: { rows: BatchRow[] }) {
       INVALID: [],
       NEEDS_REVIEW: [],
     }
-    for (const row of rows) map[row.status].push(row)
-    return { ...map, ALL: rows }
+    for (const row of rows) {
+      if (row.formatValid) map.VALID.push(row)
+      if (row.status !== 'VALID') map[row.status].push(row)
+    }
+    return { ...map, ALL: rows, DUPLICATES: rows.filter((r) => r.isDuplicate) }
   }, [rows])
   const visible = groups[filter]
   function move(next: number) {
@@ -136,11 +180,48 @@ export default function Results({ rows }: { rows: BatchRow[] }) {
   const size = 10
   return (
     <section className="results">
-      <h2 tabIndex={-1} ref={heading}>
-        Results ({rows.length})
-      </h2>
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h2 tabIndex={-1} ref={heading}>
+          Results ({rows.length})
+        </h2>
+        <div className="flex items-center gap-4 flex-wrap">
+          {groups.VALID.length > 0 && (
+            <button
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(validText(groups.VALID))
+                  notify('Copied ' + groups.VALID.length + ' valid formats.')
+                } catch {
+                  notify('Clipboard blocked. Use Export CSV instead.')
+                }
+              }}
+            >
+              <Copy />
+              Copy all valid
+            </button>
+          )}
+          <button
+            onClick={() => {
+              downloadCSV(rows)
+              notify('CSV prepared for all ' + rows.length + ' rows.')
+            }}
+          >
+            <Download />
+            Export CSV
+          </button>
+        </div>
+      </div>
+      <p className="text-sm" role="status">
+        {feedback}
+      </p>
+      <p className="filterNote">
+        Review flags count as valid formats. Duplicates keep their
+        original lines. Copy all valid and Export CSV use the full batch.
+      </p>
       <div className="filters flex flex-wrap gap-2 my-4">
-        {(['ALL', 'VALID', 'INVALID', 'NEEDS_REVIEW'] as const).map((s) => (
+        {(
+          ['ALL', 'VALID', 'INVALID', 'NEEDS_REVIEW', 'DUPLICATES'] as const
+        ).map((s) => (
           <button
             key={s}
             aria-pressed={filter === s}
@@ -149,7 +230,12 @@ export default function Results({ rows }: { rows: BatchRow[] }) {
               setPage(0)
             }}
           >
-            {s === 'ALL' ? 'All' : statuses[s][0]} · {groups[s].length}
+            {s === 'DUPLICATES'
+              ? 'Duplicates'
+              : s === 'ALL'
+                ? 'All'
+                : statuses[s][0]}{' '}
+            · {groups[s].length}
           </button>
         ))}
       </div>

@@ -17,7 +17,18 @@ import Guide from '../components/Guide'
 import Skyline from '../components/Skyline'
 const cin = 'L17110MH1973PLC019786',
   llp = 'AAA-1234'
-const examples = { 'Auto-detect': cin + '\n' + llp, CIN: cin, LLPIN: llp }
+const examples = {
+  'Auto-detect': [
+    cin,
+    'U85110PN1993PLC145950',
+    llp,
+    'X17110MH1973PLC019786',
+    'AAA1234',
+    'aaa-1234',
+  ].join('\n'),
+  CIN: cin,
+  LLPIN: llp,
+}
 const modes = [
   ['Auto-detect', Layers],
   ['CIN', Building2],
@@ -90,13 +101,13 @@ export default function Checker() {
               onClick={() =>
                 fill(
                   text.trim()
-                    ? text.trimEnd() + '\n' + examples[mode]
+                    ? text + (text.endsWith('\n') ? '' : '\n') + examples[mode]
                     : examples[mode],
                 )
               }
             >
               <FlaskConical />
-              Try example
+              {mode === 'Auto-detect' ? 'Try 6 examples' : 'Try example'}
             </button>
           </div>
           <div className={'editor' + (error ? ' bad' : '')}>
@@ -124,6 +135,24 @@ export default function Checker() {
                 if (gutter.current)
                   gutter.current.scrollTop = e.currentTarget.scrollTop
               }}
+              onPaste={(e) => {
+                // Avoid thousands of native editing operations on a large paste.
+                const data = e.clipboardData.getData('text/plain')
+                if (data.length < 10000) return
+                e.preventDefault()
+                const el = e.currentTarget
+                const start = el.selectionStart
+                const insert = data.replace(/\r\n?/g, '\n')
+                change(
+                  text.slice(0, start) + insert + text.slice(el.selectionEnd),
+                )
+                requestAnimationFrame(() =>
+                  el.setSelectionRange(
+                    start + insert.length,
+                    start + insert.length,
+                  ),
+                )
+              }}
               onChange={(e) => change(e.target.value)}
               onKeyDown={(e) => {
                 if (
@@ -144,6 +173,9 @@ export default function Checker() {
               <span>{text.length.toLocaleString('en-IN')} characters</span>
             </div>
           </div>
+          <p className="exampleNote">
+            Examples include synthetic test data. No registration is implied.
+          </p>
           <div id="error" role="alert">
             {error}
           </div>
@@ -167,7 +199,7 @@ export default function Checker() {
               onClick={() => fill('')}
             >
               <RotateCcw />
-              Clear
+              Clear all
             </button>
           </div>
         </fieldset>
@@ -175,9 +207,10 @@ export default function Checker() {
       <div className="note flex gap-2 items-start">
         <Info />
         <p>
-          Format check only. To confirm registration or current status, use{' '}
+          This tool checks the structure of CINs and LLPINs. To confirm
+          registration or current status, check{' '}
           <a href="https://www.mca.gov.in/" target="_blank" rel="noreferrer">
-            MCA Master Data ↗
+            MCA portal ↗
           </a>
         </p>
       </div>

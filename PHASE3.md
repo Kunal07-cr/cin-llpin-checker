@@ -1,12 +1,6 @@
 # Phase 3 · CIN and LLPIN format checks
 
-Merge the included src folders into the existing React project. Keep all existing UI files.
-With TypeScript and Vitest installed, run these commands in the project root.
-
-```cmd
-npx vitest run src/tests
-npm run build
-```
+Run `npm test` and `npm run typecheck` in the project root. The UI uses validateLines for chunked batches. See [research notes](RESEARCH.md) for current jurisdiction decisions.
 
 Import the public functions from src/services/validation.ts. No React, network or storage access is needed.
 

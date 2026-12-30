@@ -1,32 +1,78 @@
-# Phase 6 QA report
+# QA record | 30 December 2026
 
-## Scope and results
+Base commit 9176c730918de6f38c041ae389ceed9f8e43437d. Node 24.24.0. The original clean install, TypeScript and build succeeded. Vitest returned failure because six flattened test suites had broken relative paths. The canonical 109 tests passed. After confirming identical copies and keeping the structured files, the same 109 ran without suite errors.
 
-The final automated suite ran with Vitest on Node 24. All **104 tests across five files passed**. The suite comprises 63 original engine tests, 37 verification and integration checks and four quality checks. No test calls a live registry.
+## Corrected checkout
 
-| Area | Evidence |
+| Check | Observation |
 |---|---|
-| Parsing | Both formats, case, whitespace, malformed characters, years, lengths, errors, unknown codes, leading zeros, original lines and duplicates |
-| Boundaries | 10,000 rows, oversized single input, repeated submissions, hidden characters and formula-like text |
-| Registry | CIN and LLP fixtures, exact match, missing settings, missing and malformed records, private fields, duplicates, abort, network exception, HTTP errors including authentication and rate limits |
-| Presentation | React server rendering with parser output, escaped markup, separate failed, unavailable and successful states |
-| Accessibility | Keyboard Enter, empty-input focus, descriptive labels, results filter state and announcements reviewed. Core foreground/background tokens in both themes meet 4.5 to 1 in automated checks |
-| Toolchain | npm run typecheck and production build passed. npm audit reported zero known vulnerabilities at review time. No lint script is configured |
+| npm ci | Passed, 58 packages added. Lockfile unchanged |
+| npm run typecheck | Passed under strict TypeScript |
+| npm test | 190 passed, seven files, zero failed. Vitest 5.1.2 |
+| npm run build | Passed. Vite 8.4.6, 2,258 modules. JS 254.22 kB (81.66 gzip), CSS 22.81 kB (6.95 gzip) in measured run |
+| npm audit | Zero reported vulnerabilities in the locked tree |
+| Browser | Chromium production preview passed at 1360, 768, 390 and 320 CSS px, 860 high. No unexpected requests, HTTP errors, console errors or page exceptions recorded |
+| axe-core | No violations reported for example results at 1360 light, 390 dark and 320 light |
+| Lighthouse 13.9.1 | Local mobile simulation, initial page. Performance 95, accessibility 100, best practices 100, SEO 100. LCP 0.8 s, TBT 250 ms, CLS 0.054 |
 
-The browser preview accepted the six lines in DEMO.md. Results showed 3 valid formats, 2 invalid entries and 1 review. The duplicate pointed to line 2. The invalid filter displayed both the hyphen and listing corrections. The public configuration showed verification unavailable. Earlier Phase 4 browser checks covered 320, 390, 768 and 1360 pixels. These viewport runs preceded the registry panel. No claim of formal accessibility certification or a full screen-reader and cross-browser matrix.
+Initial Lighthouse was 97/100/100/92. Added robots.txt and reran. Variance in timing is expected. These are lab observations, not field performance or certification. The production-preview browser exercised empty submission, examples, keyboard activation, decoded PN, missing hyphen, copy and clipboard readback, CSV download, duplicate and review filters, next/previous, theme persistence, reset and a 257-character row. Screenshots were inspected at 320 and 1360. Automated checks include contrast of core text tokens and reduced-motion browser settings. Physical phones, assistive technologies and other browser engines were not independently tested.
 
-## Security and reliability changes
+## Batch timing
 
-- Kept identifier parsing local and registry requests opt-in. Escaped text rendering, visible control-character markers, bounded input, no HTML injection sink, same-origin POST, strict body and response limits and an outbound host fixed in code.
-- Limited fields and dates, refused duplicate matches, invalid JSON and redirects. Returned generic messages instead of raw exceptions. API key and server configuration stay outside the browser bundle. A build with a test sentinel excluded the sentinel, test secret, server key name and upstream host from dist.
-- Added no-referrer and a production content policy. The optional Netlify configuration includes anti-framing and nosniff headers. The optional server function declares 10 requests per IP and domain per minute. This is an application policy, not an MCA quota.
-- Shared concurrent lookups for the same normalized ID, set deadlines, bounded line counting and memoized filters and numbering. Pagination renders at most ten cards.
-- An early contrast test read CSS through a stubbed import. It now reads the actual stylesheet. Core token coverage does not measure every translucent or hover state.
+Playwright pasted repeated U85110PN1993PLC145950 lines with a final newline at 1360 px. Wall times in milliseconds use performance.now from form submission until the first result appears plus one animation frame. Each run asserted total row count and cleared the form. These measure duplicate-heavy batches including scheduling and first-page rendering. They exclude paste, CSV and later pages.
 
-## Remaining risks
+| Rows | Three runs (ms) | Median (ms) |
+|---:|---|---:|
+| 1 | 43 / 50 / 39 | 43 |
+| 10 | 52 / 56 / 69 | 56 |
+| 100 | 45 / 48 / 35 | 45 |
+| 1,000 | 45 / 62 / 51 | 51 |
+| 10,000 | 208 / 259 / 274 | 259 |
 
-No authenticated provider exchange, live dataset freshness check or Netlify infrastructure test was possible. Success cases used mocks. The source label and date of an imported record require operator provenance review. Public lookup permission, quotas, host logs and resource-specific field names must be checked before enabling any service. An Origin check is not authentication. Add caller authentication before using non-public data. Browser clipboard permission and local preference storage are optional. Audit results are point-in-time and do not establish absence of defects.
+The initial synthetic fill exceeded six seconds at 10,000 rows. The revised path uses clipboard paste and one controlled update for large text. Paste and readback alone took 368 / 279 / 511 ms. Different input methods preclude a direct speedup claim.
 
-## Vercel migration checks
+## Reproduce
 
-The 104 tests above were retained. Five additional tests cover the Vercel entry point, missing settings for CIN and LLPIN, route exclusions, method/origin restrictions and the client contract. The combined run passed 109 tests in six files. Strict TypeScript and the Vite production build passed. The browser checks on the local production preview covered 320, 390, 768 and 1360 pixel widths, a refreshed /guide, local fonts and logo, both themes, error filtering, duplicates, clipboard, mixed input, pagination and long input. No page or console errors were recorded in those runs. Local Vite preview does not emulate Vercel serverless execution. The Vercel function tests use web Request objects and synthetic fixtures, never the live registry.
+Run the README checks. In one terminal run `npm run preview -- --host 127.0.0.1 --port 4300 --strictPort`. In a second terminal install the optional test tools without changing the manifest, set CHROME_PATH to a local Chrome or Chromium executable and run the script. Example for Windows PowerShell
+
+```powershell
+npm install --no-save --package-lock=false playwright-core@1.66.1 axe-core@4.14.1
+$env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
+node scripts/browser.cjs
+npx --yes lighthouse@13.9.1 http://127.0.0.1:4300 --chrome-flags="--headless" --output=html --output-path=../checker-lighthouse.html
+```
+
+CHECKER_URL can point at the released origin without a trailing slash. Run in a test profile with clipboard permissions. These QA tools are separate from the production bundle.
+
+## Coverage and security
+
+- Independent fixtures exercise the 39 labels, 12 classes, unknown codes and real published samples. Malformed input, invisible characters, multiple failures, future dates, duplicate boundaries, foreign labels, placeholder warnings and forced modes have targeted assertions. An old assertion about a disabled panel was updated to require the new default. Verification failures remain tested using mocks.
+- React renders input as text. Control characters are exposed visibly. CSV quotes embedded quotes and prefixes potential spreadsheet formulas, including full-width operators. Spreadsheet import behavior varies. Review exported data before redistribution. No identifiers are persisted by the format checker.
+- The existing URL responded publicly with HTML, logo, JS, CSS and loaded fonts at HTTP 200. Chromium used the unmodified responses fetched via curl because the sandbox browser did not trust the proxy certificate. At 1360 and 390 px the old three-line test returned one valid, one review (PN missing) and one invalid. This is baseline evidence only. No authenticated push or new deployment. The MCA home page returned 403 from this environment. No restricted requests were retried with bypass techniques.
+- Static preview does not run Vercel Functions. The optional source was not enabled. No production lookup, deployment logs, live provider quota or genuine verification success is asserted. Keep secrets server-side. Apply provider-specific rate limits before enabling the function.
+
+## Verification sources and access
+
+- [MCA website FAQ](https://mca.gov.in/content/mca/global/en/help-faq/faqs/mca-website/v3-website.html) documents View Company/LLP Master Data. Use the official portal manually. Complete any access prompts there. No session cookies, restricted endpoints, CAPTCHA automation or scraping are used.
+- [India OGD company master data](https://www.data.gov.in/catalog/company-master-data) describes company identifiers, names, dates, status and addresses. A catalogue entry alone does not establish a working API, permission to republish a particular record or coverage of LLPs.
+- [OGD help](https://www.data.gov.in/help) describes registration, key generation and API requests. [API Setu SOP](https://apisetu.gov.in/sop) describes subscription and approval. No authorized unified service or public numeric quota for both identifiers was confirmed. Check the specific provider agreement, data licence, attribution and rate limits before enabling. No official credentials or exports are bundled.
+
+## Server settings and contract
+
+The optional Vercel or Netlify function handles POST /api/verify. It accepts application/json containing only an id from the UI. It checks origin, request size and format. The client deduplicates concurrent requests and waits up to 8 seconds. The upstream timeout is 5.5 seconds. There are no automatic retries.
+
+| Variable | Scope | Meaning |
+|---|---|---|
+| VITE_REGISTRY_ENABLED | Public build | Default false. Set true only with a same-origin function and a tested, authorized source |
+| MCA_COMPANIES and MCA_LLPS | Function runtime only | Optional JSON arrays of small, reviewed official extracts for the respective type |
+| OGD_RESOURCE_ID | Function runtime only | Approved company dataset resource UUID |
+| OGD_API_KEY | Function secret only | Key authorized for the chosen company resource |
+| OGD_AS_OF | Function runtime only | Actual publication or data date of that resource in YYYY-MM-DD |
+
+Use .env.example for names only. Configure secrets in the host's function environment, never in a VITE variable, repository or browser. Redact outbound query strings in infrastructure logs because the OGD request uses an API key parameter. Only load data explicitly cleared for public disclosure. The snapshot mechanism suits small extracts within host environment limits. Do not upload a complete register. Keep evidence of provenance outside the app and remove stale extracts.
+
+Records require an exact normalized id, nonempty name, source MCA or OGD and asOf date. OGD is company-only. Optional status, incorporated and office may be absent or null. Dates use YYYY-MM-DD. Nothing is inferred for missing fields. The operator must validate source and dates. A label is not independent authentication.
+
+The optional company adapter expects the api.data.gov.in resource service with a cin filter and a records array containing cin, companyname and optional companystatus, dateofregistration and registered_office_address. This is a **mock-tested contract**, not a confirmed live schema. Verify the approved resource's filtering, pagination, date formats, freshness and fields before enabling. Update the isolated mapping and tests if the resource differs. LLP lookups require an authorized extract. An OGD key alone does not enable LLP verification.
+
+An exact, uniquely matched record shows Verification successful with the dataset date and local lookup time in IST. That time records the check, not an MCA certification. A mismatch or malformed record shows Verification failed. Missing configuration, no match, timeout, network failure, rejected access and rate limits show Verification unavailable. No match does not establish non-registration.

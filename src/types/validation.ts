@@ -1,14 +1,28 @@
 export type IdentifierType = 'CIN' | 'LLPIN' | 'UNKNOWN'
 export type ValidationStatus = 'VALID' | 'INVALID' | 'NEEDS_REVIEW'
 export type ErrorCode =
-  | 'EMPTY_INPUT' | 'UNKNOWN_IDENTIFIER' | 'INVALID_LENGTH'
-  | 'INVALID_LISTING_STATUS' | 'INVALID_INDUSTRY_CODE'
-  | 'INVALID_STATE_FORMAT' | 'UNKNOWN_STATE_CODE'
-  | 'INVALID_YEAR_FORMAT' | 'INVALID_YEAR' | 'FUTURE_YEAR'
-  | 'HISTORICAL_YEAR_REVIEW' | 'INVALID_COMPANY_TYPE_FORMAT'
-  | 'UNKNOWN_COMPANY_TYPE' | 'INVALID_REGISTRATION_NUMBER'
-  | 'INVALID_LLP_PREFIX' | 'MISSING_HYPHEN' | 'INVALID_SEPARATOR'
-  | 'INVALID_LLP_SEQUENCE' | 'SUSPICIOUS_COMBINATION'
+  | 'MULTIPLE_IDENTIFIERS'
+  | 'PLACEHOLDER'
+  | 'UNSUPPORTED_FOREIGN'
+  | 'EMPTY_INPUT'
+  | 'UNKNOWN_IDENTIFIER'
+  | 'INVALID_LENGTH'
+  | 'INVALID_LISTING_STATUS'
+  | 'INVALID_INDUSTRY_CODE'
+  | 'INVALID_STATE_FORMAT'
+  | 'UNKNOWN_STATE_CODE'
+  | 'INVALID_YEAR_FORMAT'
+  | 'INVALID_YEAR'
+  | 'FUTURE_YEAR'
+  | 'HISTORICAL_YEAR_REVIEW'
+  | 'INVALID_COMPANY_TYPE_FORMAT'
+  | 'UNKNOWN_COMPANY_TYPE'
+  | 'INVALID_REGISTRATION_NUMBER'
+  | 'INVALID_LLP_PREFIX'
+  | 'MISSING_HYPHEN'
+  | 'INVALID_SEPARATOR'
+  | 'INVALID_LLP_SEQUENCE'
+  | 'SUSPICIOUS_COMBINATION'
 
 export interface ValidationError {
   code: ErrorCode
@@ -16,6 +30,7 @@ export interface ValidationError {
   message: string
   /** One-based position in the trimmed identifier, when applicable. */
   position?: number
+  endPosition?: number
 }
 
 export interface CINDetails {
@@ -41,7 +56,9 @@ export interface LLPINDetails {
   companyType: null
 }
 
-export interface ValidationResult<T extends CINDetails | LLPINDetails = CINDetails | LLPINDetails> {
+export interface ValidationResult<
+  T extends CINDetails | LLPINDetails = CINDetails | LLPINDetails,
+> {
   identifierType: T['kind'] | 'UNKNOWN'
   originalInput: string
   normalizedInput: string

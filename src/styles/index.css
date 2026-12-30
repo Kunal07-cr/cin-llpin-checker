@@ -684,3 +684,75 @@ dd {
   outline-offset: 5px;
   border-radius: 6px;
 }
+.breakdown {
+  margin: 12px 0 16px;
+}
+.breakdown button {
+  font-family: ui-monospace, Consolas, monospace;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  padding: 6px 11px;
+  min-height: 40px;
+  color: var(--ink);
+}
+.breakdown button[aria-pressed='true'] {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+.breakdown .ERROR {
+  border-color: var(--red);
+}
+.breakdown .WARNING {
+  border-color: var(--warn);
+}
+.result mark {
+  color: var(--red);
+  background: color-mix(in srgb, var(--red) 12%, var(--panel));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.result mark.WARNING {
+  color: var(--warn);
+}
+.original,
+.explain,
+.exampleNote,
+.filterNote {
+  color: var(--sub);
+  font-size: 13px;
+  margin-top: 9px;
+  overflow-wrap: anywhere;
+}
+.original code {
+  white-space: pre-wrap;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  padding: 2px 5px;
+}
+.result code {
+  white-space: pre-wrap;
+  min-width: 0;
+}
+.result .ERROR {
+  color: var(--red);
+}
+.result .WARNING {
+  color: var(--warn);
+}
+.exampleNote {
+  font-size: 12px;
+}
+.result li {
+  margin-bottom: 4px;
+}
+@media (max-width: 540px) {
+  .breakdown button {
+    padding: 5px 8px;
+  }
+  .result dl div {
+    padding: 9px;
+  }
+  .results button {
+    font-size: 13px;
+  }
+}

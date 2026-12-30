@@ -1,114 +1,77 @@
 # CIN & LLPIN Checker
 
-[Earlier public deployment](https://cin-llpin-checker.devotedgown512.chatgpt.site/) · [Demo](DEMO.md) · [QA report](QA.md) · [AI usage](AI_USAGE.md)
+[Public site](https://cin-llpin-checker-ten.vercel.app/) · [Repository](https://github.com/Kunal07-cr/cin-llpin-checker) · [Research](RESEARCH.md) · [Tests](QA.md) · [AI usage](AI_USAGE.md)
 
-Indian business identifiers arrive in spreadsheets and documents with missing characters, extra spaces and repeated rows. The checker helps accountants, lawyers and owners locate errors by line and read the information actually present in the identifier.
+## The problem
 
-**The public build checks formats locally. Automated registry access is unavailable.** A format result never confirms incorporation, current standing or ownership. Follow the MCA link to check the official master record.
+A CA, lawyer or business owner receives a column of Indian company and LLP identifiers. They need to spot transcription errors, decode the available fields and find the original lines to correct. The app checks formats locally. A passing result cannot establish registration, current status or ownership.
 
-## Features and usage
+## Try it in 30 seconds
 
-Paste one identifier per line. Auto-detect handles mixed batches. CIN or LLPIN mode forces the corresponding validator. Enter submits, Shift+Enter starts a new line. Use the example, copy a normalized identifier, filter results or clear the form. Theme is the only preference saved. Batch limits are 10,000 lines, 1,000,000 UTF-16 code units and 256 per line. Blank lines are skipped, source line numbers retained and duplicates linked to the first occurrence. Pagination shows ten rows at a time.
+Choose **Try 6 examples** and press **Enter**. Four rows pass, two fail and the sixth repeats line three. Select any segment to see what it means. Use Shift + Enter for a new line. Auto-detect accepts mixed lists. CIN and LLPIN modes force a specific check.
 
-## Architecture and folders
-
-The React application uses strict TypeScript, Vite, Tailwind CSS, Lucide, locally served Inter and Vitest. No database or external font service is required.
-
-| Path | Purpose |
+| Input | Expected result |
 |---|---|
-| src/main.tsx and src/App.tsx | Entry, theme and navigation |
-| src/pages and src/components | Checker, results, verification panel, skyline and guide |
-| src/hooks/useValidation.ts | Submission, limits, focus and format selection |
-| src/services | Independent validators, batch handling and registry client |
-| src/constants, src/utils and src/types | Dictionaries, normalization, issues and result contracts |
-| src/styles and public | Theme, responsive styling and logo |
-| src/tests | Unit, rendering, service integration and quality tests |
-| api/verify.ts and netlify/functions/verify.ts | Vercel and Netlify entry points |
-| server/verify.ts | Shared server-only handler for both hosts |
-| vercel.json | Vite build, SPA fallback and response headers |
-| netlify.toml, .env.example and vite.config.ts | Build, hosting policy and configuration |
+| L17110MH1973PLC019786 | Listed public company, Maharashtra, 1973. Registration 019786 |
+| U85110PN1993PLC145950 | Unlisted public company, Maharashtra (Pune), 1993 |
+| AAA-1234 | Domestic LLP format. Listing and company class do not apply. State and year are absent |
+| X17110MH1973PLC019786 | Position 1 needs L or U |
+| AAA1234 | Insert a standard hyphen at position 4 |
+| aaa-1234 | Normalizes to AAA-1234. Duplicate of line 3 |
 
-The form delegates to validateBatch. Each line is trimmed and ASCII letters uppercased. The detector routes plausible malformed inputs to a strict validator. React consumes structured results. Registry evidence has a separate state. Only an explicit lookup in an enabled deployment sends a normalized ID to the same-origin function.
+Examples include synthetic data. Try `U12345ZZ2020PTC012345` to see **Valid format · Needs review**. Review is a subset of valid formats. Duplicates can occur in any category. The first matching line stays visible. Blank lines preserve source numbering. Pages show ten results. Bulk copy includes all passing occurrences, including warnings. CSV exports all rows, even when filtered. It quotes cells, escapes controls and guards formulas and zero-padded numbers with an apostrophe. Import as text for precise spreadsheet handling.
 
-## Rules
+## Run locally
 
-CIN has 21 characters. Positions 1, 2–6, 7–8, 9–12, 13–15 and 16–21 encode L/U listing, five industry digits, two state letters, incorporation year, three ownership/class letters and six registration digits. Year zero and future years fail. The current year uses India time. Unknown codes, dates before 1800 and some unusual listed/private combinations trigger review. These warnings are local heuristics. A definitive error wins over a warning.
+Install Node.js 24 and npm. From the folder containing package.json run
 
-A domestic LLPIN contains three letters, an ASCII hyphen and four digits. Leading zeros stay intact. State and year are not encoded. Foreign registration numbers are outside scope. See [format evidence](PHASE3.md) for historical references. The dictionaries are not exhaustive. Industrial activity, actual serial allocation and current legal status require external evidence.
-
-## Local setup, development and testing
-
-Use Node.js 24 LTS with npm in the extracted project directory. No environment file is needed for the public configuration.
-
-~~~sh
+```sh
 npm ci
 npm run dev
-~~~
+```
 
-Open the URL printed by Vite. In a second terminal run the following.
+Open the local URL printed by Vite. No API key or environment file is required. Use `npm run test:watch` while editing. For a release check run
 
-~~~sh
-npm test
+```sh
 npm run typecheck
-npm audit
+npm test
 npm run build
 npm run preview
-~~~
+```
 
-Use npm run test:watch for interactive tests. The build runs strict checking before bundling into dist. Both Vite commands serve the frontend only. See QA.md for executed checks and DEMO.md for the smoke test.
+## Architecture
 
-## Verification sources and access
+React, strict TypeScript, Vite, Tailwind CSS, Lucide, locally hosted Inter and Vitest. The textarea supplies source lines to the validation hook. A batch parser selects the validator, records first occurrences and yields every 500 lines. Typed rows feed the result cards, filters, clipboard and CSV. No database or remote calls are required. The theme preference is stored locally.
 
-- [MCA website FAQ](https://mca.gov.in/content/mca/global/en/help-faq/faqs/mca-website/v3-website.html) documents View Company/LLP Master Data. Use the official portal manually. Complete any access prompts there. No session cookies, restricted endpoints, CAPTCHA automation or scraping are used.
-- [India OGD company master data](https://www.data.gov.in/catalog/company-master-data) describes company identifiers, names, dates, status and addresses. A catalogue entry alone does not establish a working API, permission to republish a particular record or coverage of LLPs.
-- [OGD help](https://www.data.gov.in/help) describes registration, key generation and API requests. [API Setu SOP](https://apisetu.gov.in/sop) describes subscription and approval. No authorized unified service or public numeric quota for both identifiers was confirmed. Check the specific provider agreement, data licence, attribution and rate limits before enabling. No official credentials or exports are bundled.
+| Path | Responsibility |
+|---|---|
+| src/pages, src/components, src/styles | Checker, results, accessible segments, guide and themes |
+| src/hooks | Editor limits, scheduling and focus |
+| src/services, src/utils | Routing, pure checks, optional client, normalization, results and CSV |
+| src/constants, src/types | Jurisdictions, classifications and result contracts |
+| src/tests, scripts | Vitest and optional Chromium checks |
+| public | Logo and crawler policy |
+| server, api, netlify/functions | Shared optional verifier and separate host adapters |
 
-## Server settings and contract
+## What gets checked
 
-The optional Vercel or Netlify function handles POST /api/verify. It accepts application/json containing only an id from the UI. It checks origin, request size and format. The client deduplicates concurrent requests and waits up to 8 seconds. The upstream timeout is 5.5 seconds. There are no automatic retries.
+CIN is 21 characters. The example splits into `L | 17110 | MH | 1973 | PLC | 019786`.
 
-| Variable | Scope | Meaning |
-|---|---|---|
-| VITE_REGISTRY_ENABLED | Public build | Default false. Set true only with a same-origin function and a tested, authorized source |
-| MCA_COMPANIES and MCA_LLPS | Function runtime only | Optional JSON arrays of small, reviewed official extracts for the respective type |
-| OGD_RESOURCE_ID | Function runtime only | Approved company dataset resource UUID |
-| OGD_API_KEY | Function secret only | Key authorized for the chosen company resource |
-| OGD_AS_OF | Function runtime only | Actual publication or data date of that resource in YYYY-MM-DD |
+| Positions | Meaning and rules |
+|---|---|
+| 1 | L listed or U unlisted |
+| 2–6 | Five industry digits, no assumed business description |
+| 7–8 | Two jurisdiction letters. Preserve regional and historical codes |
+| 9–12 | Four year digits. Reject 0000 and future years using India time |
+| 13–15 | Three classification letters |
+| 16–21 | Six registration digits, retained as text |
 
-Use .env.example for names only. Configure secrets in the host's function environment, never in a VITE variable, repository or browser. Redact outbound query strings in infrastructure logs because the OGD request uses an API key parameter. Only load data explicitly cleared for public disclosure. The snapshot mechanism suits small extracts within host environment limits. Do not upload a complete register. Keep evidence of provenance outside the app and remove stale extracts.
+PLC/PTC mean public/private limited, OPC one-person, GOI/SGC central/state government, NPL non-profit, FLC/FTC public/private foreign companies incorporated in India, ULL/ULT public/private unlimited and GAP/GAT public/private guarantee and association. [Research and source links](RESEARCH.md) include the ASI manual, MCA examples and issuer disclosures.
 
-Records require an exact normalized id, nonempty name, source MCA or OGD and asOf date. OGD is company-only. Optional status, incorporated and office may be absent or null. Dates use YYYY-MM-DD. Nothing is inferred for missing fields. The operator must validate source and dates. A label is not independent authentication.
+Domestic LLPIN uses three ASCII letters, a standard hyphen and four digits. The checker trims outer whitespace and uppercases ASCII letters only. It preserves originals, flags internal spaces and Unicode lookalikes, highlights aligned errors and avoids decoding shifted CIN fields. Unknown letter codes, unusual combinations, pre-1800 years and all-zero serial or industry fields warrant review. No automatic correction or foreign registration validation. Very ambiguous lines may require forced mode. Limits are 10,000 lines, 256 characters per line and one million characters per batch.
 
-The optional company adapter expects the api.data.gov.in resource service with a cin filter and a records array containing cin, companyname and optional companystatus, dateofregistration and registered_office_address. This is a **mock-tested contract**, not a confirmed live schema. Verify the approved resource's filtering, pagination, date formats, freshness and fields before enabling. Update the isolated mapping and tests if the resource differs. LLP lookups require an authorized extract. An OGD key alone does not enable LLP verification.
+## Evidence and release
 
-An exact, uniquely matched record shows Verification successful with the dataset date and local lookup time in IST. That time records the check, not an MCA certification. A mismatch or malformed record shows Verification failed. Missing configuration, no match, timeout, network failure, rejected access and rate limits show Verification unavailable. No match does not establish non-registration.
+On the local production preview, 190 tests passed in seven files. Three 10,000-row runs had a median of 259 ms from submission to the first results page, excluding paste. Lighthouse scored 95 performance and 100 each for accessibility, best practices and SEO. See [QA](QA.md) for methodology and limitations. ChatGPT and Codex assisted with implementation and testing. [AI_USAGE.md](AI_USAGE.md) describes the prompt sequence, source checks and corrections.
 
-## Vercel deployment
-
-Use Node 24 and run these commands in the directory containing package.json. The Vercel CLI is a deployment tool and is not required at runtime.
-
-~~~sh
-npm ci
-npm run typecheck
-npm test
-npm run build
-npx vercel@latest login
-npx vercel@latest link --project cin-llpin-checker
-npx vercel@latest deploy --prod --verify
-~~~
-
-For an initial deployment to a new project, replace the last two commands with the following after checking that the account and team are correct.
-
-~~~sh
-npx vercel@latest deploy --prod --project cin-llpin-checker --create-if-missing --yes --verify
-~~~
-
-For repeat releases in a linked checkout, run the local checks and the final deploy command. The Vite preset runs npm ci and npm run build, then serves dist. Extensionless browser paths fall back to index.html. API paths and assets are excluded. Check the production URL in a signed-out window, refresh /guide and try the demo. A direct GET to /api/verify should return 405. Valid same-origin POST requests without a configured source return 503. Production environment changes require a redeploy.
-
-Keep the public flag unset or false for format checks. No keys are required. If adding an approved dataset, set secrets only in Vercel project environment settings for the intended runtime. Netlify's rate limit configuration does not carry over. Configure equivalent Vercel Firewall limits on /api/verify before enabling any upstream quota. Check origin, public access, logs and resource permission before enabling the flag. No live registry access is included.
-
-## Other hosts
-
-For static hosting use npm ci followed by npm run build and publish only dist. Keep the registry flag false. On Render choose Static Site, use npm ci && npm run build and set publish directory to dist. The app has one HTML entry point and fragment navigation, so no SPA rewrite is needed. Hosting the frontend alone cannot run a function.
-
-For an authorized lookup deployment, import the source into Netlify with netlify.toml. Use the function runtime settings above, check the host applies the rate-limit rule, verify the exact provider contract with an approved test record and confirm logs exclude secrets. Then enable the public flag and rebuild. Test authentication failures, quota and unavailable states before release. The handler declares a local cap of 10 requests per IP/domain per minute. Reduce it or apply tighter upstream limits where required. Keep the integration off if approval, service coverage or provenance is uncertain.
+Use the existing Vercel project connected to main. Root is the repository root, preset Vite, install `npm ci`, build `npm run build`, output `dist`. Keep `VITE_REGISTRY_ENABLED` unset or false. The SPA fallback excludes API paths and assets. After pushing, verify the production commit, open the URL signed out, reload and repeat the six-row check. The optional server contract and permissions are in [QA](QA.md#verification-sources-and-access). No paid service is needed.
